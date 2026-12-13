@@ -1,0 +1,2145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SOF Messaging</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #e9edf2;
+      margin: 0;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .app {
+      background: #fff;
+      width: 100%;
+      max-width: 1020px;
+      height: 100%;
+      max-height: 800px;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+    }
+    @media (min-width: 700px) {
+      .app { height: 92dvh; border-radius: 16px; }
+    }
+
+    /* Auth Screen */
+    #auth-screen {
+      margin: auto;
+      width: 90%;
+      max-width: 380px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 28px;
+    }
+    .auth-tabs { display: flex; gap: 6px; background: #f1f5f9; padding: 5px; border-radius: 10px; }
+    .auth-tab {
+      flex: 1; padding: 10px; border: none; border-radius: 8px;
+      background: transparent; font-size: 15px; font-weight: 600; color: #64748b;
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .auth-tab.active { background: #fff; color: #007bff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08); }
+    input[type="text"], input[type="password"], input[type="email"] {
+      padding: 13px 14px; border: 1px solid #cbd5e1; border-radius: 10px;
+      font-size: 16px; width: 100%; outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus { border-color: #007bff; box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.16); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 12px 16px; background: #007bff; color: #fff; border: none;
+      border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer;
+      transition: background 0.15s, transform 0.1s, opacity 0.15s;
+    }
+    .btn:hover:not(:disabled) { background: #0069d9; }
+    .btn:active:not(:disabled) { transform: scale(0.98); opacity: 0.9; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-secondary { background: #e2e8f0; color: #1e293b; }
+    .btn-secondary:hover:not(:disabled) { background: #cbd5e1; }
+    .btn-small { padding: 7px 11px; font-size: 13px; border-radius: 8px; }
+    .btn-danger { background: rgba(220, 38, 38, 0.92); color: #fff; }
+    .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+
+    /* Avatar Styling */
+    .avatar {
+      width: 36px; height: 36px; border-radius: 50%; object-fit: cover;
+      background: #cbd5e1; color: #1e293b; font-weight: 700; font-size: 15px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      border: 2px solid rgba(255, 255, 255, 0.75);
+    }
+
+    /* Account Screen */
+    #account-screen {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      z-index: 40;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      overflow-y: auto;
+    }
+    .account-top-bar {
+      width: 100%;
+      display: flex;
+      justify-content: flex-start;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .close-account-btn {
+      width: 38px; height: 38px; border-radius: 50%; border: none;
+      background: #f1f5f9; color: #0f172a; font-size: 20px; font-weight: 600;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .close-account-btn:hover { background: #e2e8f0; }
+    .account-card {
+      width: 100%; max-width: 400px; margin: 16px auto;
+      display: flex; flex-direction: column; align-items: center; gap: 14px;
+    }
+    .account-avatar-wrap {
+      position: relative; cursor: pointer; border-radius: 50%;
+    }
+    .account-avatar-wrap .avatar {
+      width: 100px; height: 100px; font-size: 38px;
+      border: 3px solid #007bff; box-shadow: 0 4px 14px rgba(0, 123, 255, 0.2);
+    }
+    .account-avatar-badge {
+      position: absolute; bottom: 0; right: 0; background: #007bff; color: #fff;
+      width: 30px; height: 30px; border-radius: 50%; font-size: 14px;
+      display: flex; align-items: center; justify-content: center;
+      border: 2px solid #fff;
+    }
+    .account-field {
+      width: 100%; background: #f8fafc; border: 1px solid #e2e8f0;
+      border-radius: 12px; padding: 13px 16px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .account-field:hover { border-color: #007bff; background: #f1f5f9; }
+    .account-field-label {
+      font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .account-field-value {
+      font-size: 16px; font-weight: 600; color: #0f172a; margin-top: 4px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .account-field input {
+      margin-top: 6px; padding: 10px 12px; background: #fff;
+    }
+    #account-status {
+      font-size: 14px; font-weight: 600; text-align: center; min-height: 20px;
+    }
+
+    /* Admin User Directory (yummy_chips1024 only) */
+    #admin-panel {
+      display: none; width: 100%; margin-top: 8px;
+      background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 14px; padding: 14px;
+    }
+    .admin-header {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+    }
+    .admin-user-list {
+      display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto;
+    }
+    .admin-user-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 9px 12px;
+    }
+
+    /* Voice & Video Call Overlay */
+    #incoming-call-banner {
+      display: none;
+      padding: 10px 16px;
+      background: #0f172a;
+      color: #fff;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      z-index: 30;
+    }
+    #call-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: #0f172a;
+      z-index: 60;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px;
+      color: #fff;
+    }
+    .call-top-info {
+      text-align: center;
+      z-index: 2;
+      margin-top: 8px;
+    }
+    .call-videos {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 14px 0;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #1e293b;
+    }
+    #remote-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    #local-video {
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      width: 115px;
+      height: 155px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 2px solid rgba(255, 255, 255, 0.7);
+      background: #0f172a;
+      transform: scaleX(-1);
+    }
+    .call-controls {
+      display: flex;
+      gap: 18px;
+      align-items: center;
+      z-index: 2;
+      margin-bottom: 10px;
+    }
+    .call-ctrl-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: none;
+      font-size: 22px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .call-ctrl-btn:active { transform: scale(0.94); }
+    .call-ctrl-btn.off { background: #fff; color: #0f172a; }
+    .call-ctrl-btn.end { background: #dc2626; color: #fff; width: 64px; height: 64px; }
+    /* Main Two-Column Chat Layout */
+    #main-screen { display: none; width: 100%; height: 100%; }
+    .sidebar {
+      width: 300px;
+      min-width: 260px;
+      background: #f8fafc;
+      border-right: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+    }
+    .side-top {
+      padding: 12px 14px;
+      background: #007bff;
+      color: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+    .profile-box { display: flex; align-items: center; gap: 10px; overflow: hidden; cursor: pointer; }
+    .side-actions {
+      display: flex;
+      gap: 8px;
+      padding: 10px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      background: #fff;
+    }
+    .side-actions button { flex: 1; padding: 9px; font-size: 14px; }
+    #room-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .room-item {
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .room-item:hover { background: #f1f5f9; }
+    .room-item.active { background: #eff6ff; border-color: #007bff; }
+    .room-item-info { min-width: 0; flex: 1; }
+    .room-item-name { font-weight: 600; font-size: 15px; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .room-item-code { font-size: 12px; color: #64748b; font-family: monospace; margin-top: 2px; }
+    .empty-list { text-align: center; color: #94a3b8; font-size: 14px; margin-top: 40px; padding: 0 16px; line-height: 1.5; }
+
+    /* Right Side Chat Area */
+    .chat-area { flex: 1; display: flex; flex-direction: column; background: #e5ddd5; position: relative; min-width: 0; }
+    .chat-header {
+      padding: 10px 14px;
+      background: #007bff;
+      color: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-left: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    .header-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    #mobile-back-btn { display: none; }
+    #messages {
+      flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+      scroll-behavior: smooth;
+    }
+    .no-chat-selected {
+      margin: auto; text-align: center; color: #64748b; background: rgba(255, 255, 255, 0.9);
+      padding: 22px 28px; border-radius: 14px; font-size: 15px; max-width: 340px; line-height: 1.5;
+    }
+    .msg-row { display: flex; align-items: flex-end; gap: 8px; max-width: 84%; position: relative; }
+    .msg-row.mine { align-self: flex-end; flex-direction: row-reverse; }
+    .msg-row.theirs { align-self: flex-start; }
+    .msg-row .avatar { cursor: pointer; transition: transform 0.12s; }
+    .msg-row .avatar:active { transform: scale(0.92); }
+    .msg {
+      padding: 9px 13px; border-radius: 14px; font-size: 15.5px; line-height: 1.4;
+      word-wrap: break-word; overflow-wrap: anywhere; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+      cursor: pointer; transition: filter 0.1s;
+    }
+    .msg:active { filter: brightness(0.96); }
+    .msg.mine { background: #dcf8c6; border-bottom-right-radius: 4px; }
+    .msg.theirs { background: #fff; border-bottom-left-radius: 4px; }
+    .msg a { color: #0066cc; text-decoration: underline; }
+    .sender { font-size: 12px; color: #475569; font-weight: 700; margin-bottom: 3px; }
+    .reply-quote {
+      background: rgba(0, 0, 0, 0.06); border-left: 3px solid #007bff;
+      padding: 5px 8px; border-radius: 6px; margin-bottom: 6px; font-size: 13px; color: #334155;
+    }
+    .reply-quote-author { font-weight: 700; font-size: 11.5px; color: #007bff; }
+    .msg-img {
+      max-width: 240px; max-height: 240px; border-radius: 10px; display: block;
+      margin-top: 4px; cursor: zoom-in;
+    }
+    .file-card {
+      display: flex; align-items: center; gap: 10px; background: rgba(0, 0, 0, 0.05);
+      padding: 9px 12px; border-radius: 10px; margin-top: 4px; text-decoration: none !important; color: #0f172a !important;
+    }
+    .file-card:hover { background: rgba(0, 0, 0, 0.09); }
+    .msg-meta {
+      display: flex; justify-content: flex-end; align-items: center; gap: 5px;
+      font-size: 11px; color: #64748b; margin-top: 4px;
+    }
+    .msg-unsent { font-style: italic; color: #64748b; font-size: 14px; }
+
+    /* Reply / Edit Compose Banner */
+    #compose-banner {
+      display: none; padding: 8px 14px; background: #e2e8f0; border-top: 1px solid #cbd5e1;
+      justify-content: space-between; align-items: center; gap: 8px; font-size: 13px;
+    }
+    .compose-banner-text {
+      border-left: 3px solid #007bff; padding-left: 8px; overflow: hidden;
+      white-space: nowrap; text-overflow: ellipsis; color: #1e293b;
+    }
+
+    .input-bar { display: none; padding: 10px 12px; background: #f1f5f9; gap: 7px; align-items: center; border-top: 1px solid #e2e8f0; }
+    .input-bar input[type="text"] { flex: 1; background: #fff; min-width: 0; }
+    .icon-btn {
+      padding: 10px 11px; background: #e2e8f0; color: #1e293b; border: none;
+      border-radius: 10px; font-size: 17px; cursor: pointer; transition: background 0.15s; flex-shrink: 0;
+    }
+    .icon-btn:hover { background: #cbd5e1; }
+
+    /* Modals & Action Sheet */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5);
+      justify-content: center; align-items: center; z-index: 50; padding: 16px;
+    }
+    .modal {
+      background: #fff; padding: 24px; border-radius: 14px; width: 100%; max-width: 370px;
+      display: flex; flex-direction: column; gap: 12px; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+    }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+    .user-profile-card {
+      align-items: center; text-align: center; max-width: 310px; padding: 28px 24px;
+    }
+    .user-profile-card .avatar {
+      width: 96px; height: 96px; font-size: 38px;
+      border: 3px solid #007bff; box-shadow: 0 4px 14px rgba(0, 123, 255, 0.2);
+    }
+    .chat-settings-avatar {
+      position: relative; cursor: pointer; align-self: center;
+    }
+    .chat-settings-avatar .avatar {
+      width: 84px; height: 84px; font-size: 32px; border: 3px solid #007bff;
+    }
+    #lightbox-img { max-width: 92vw; max-height: 88dvh; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
+
+    /* Responsive Mobile Toggle */
+    @media (max-width: 640px) {
+      .sidebar { width: 100%; border-right: none; }
+      #main-screen.in-chat .sidebar { display: none; }
+      #main-screen:not(.in-chat) .chat-area { display: none; }
+      #mobile-back-btn { display: inline-flex; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <!-- Screen 1: Login / Sign Up -->
+  <form id="auth-screen" onsubmit="event.preventDefault(); submitAuth();">
+    <h2 style="margin:0; text-align:center; color:#0f172a;">SOF Messaging</h2>
+    <div class="auth-tabs">
+      <button type="button" class="auth-tab active" id="tab-login" onclick="switchAuthMode('login')">Log In</button>
+      <button type="button" class="auth-tab" id="tab-signup" onclick="switchAuthMode('signup')">Sign Up</button>
+    </div>
+    <input type="text" id="auth-user" placeholder="Username" autocapitalize="none" autocorrect="off" required />
+    <input type="password" id="auth-pass" placeholder="Password" required />
+    <button type="submit" class="btn" id="auth-submit-btn">Log In</button>
+    <div id="auth-status" style="font-size:14px; color:#dc2626; text-align:center; min-height:18px;"></div>
+  </form>
+
+  <!-- Screen 2: Left Sidebar + Right Messaging -->
+  <div id="main-screen">
+    <div class="sidebar">
+      <div class="side-top">
+        <div class="profile-box" onclick="openAccountScreen()" title="Open Account Settings">
+          <div id="my-avatar-wrap"></div>
+          <span id="current-username" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">User</span>
+        </div>
+        <button type="button" class="btn btn-small" style="background:rgba(255,255,255,0.2); flex-shrink:0;" onclick="logout()">Exit</button>
+      </div>
+      <div class="side-actions">
+        <button type="button" class="btn" onclick="openCreateModal()">+ New</button>
+        <button type="button" class="btn btn-secondary" onclick="openJoinModal()">Join</button>
+      </div>
+      <div id="room-list">
+        <div class="empty-list">No chats yet.<br>Tap <b>+ New</b> or <b>Join</b>.</div>
+      </div>
+    </div>
+
+    <div class="chat-area">
+      <div class="chat-header">
+        <div class="header-left">
+          <button type="button" class="btn btn-small" id="mobile-back-btn" style="background:rgba(255,255,255,0.2);" onclick="backToRoomList()">←</button>
+          <div id="active-room-avatar-wrap" style="display:none;"></div>
+          <span id="active-room-title" style="font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Select a chat</span>
+        </div>
+        <div id="chat-header-btns" style="display:none; gap:6px; flex-shrink:0;">
+          <button type="button" class="btn btn-small" style="background:rgba(255,255,255,0.2);" onclick="startOutgoingCall()" title="Start Call">📞</button>
+          <button type="button" class="btn btn-small" style="background:rgba(255,255,255,0.2);" id="copy-code-btn" onclick="copyRoomCode()">Copy</button>
+          <button type="button" class="btn btn-small" style="background:rgba(255,255,255,0.2);" onclick="openChatSettingsModal()" title="Chat Settings">⚙️</button>
+        </div>
+      </div>
+
+      <!-- Incoming Call Banner -->
+      <div id="incoming-call-banner">
+        <span id="incoming-call-text">📞 Incoming call...</span>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn btn-small" style="background:#16a34a;" onclick="acceptIncomingCall()">Accept</button>
+          <button type="button" class="btn btn-small btn-danger" onclick="declineIncomingCall()">Decline</button>
+        </div>
+      </div>
+
+      <div id="messages">
+        <div class="no-chat-selected">
+          Select a chat on the left, or press <b>+ New</b> / <b>Join</b> to start messaging.<br><br>
+          <small>Tip: Tap any message to reply, edit, or unsend. Tap your avatar in the top-left for account settings.</small>
+        </div>
+      </div>
+      <div id="compose-banner">
+        <div class="compose-banner-text" id="compose-banner-text"></div>
+        <button type="button" class="btn btn-small btn-secondary" style="padding:4px 8px;" onclick="clearComposeMode()">✕</button>
+      </div>
+      <form class="input-bar" id="msg-form" onsubmit="sendMessage(event)">
+        <button type="button" class="icon-btn" onclick="triggerChatImage()" title="Send Photo">📷</button>
+        <input type="file" id="chat-img-input" accept="image/*" style="display:none;" onchange="handleChatImageSelected(event)" />
+        <button type="button" class="icon-btn" onclick="triggerChatFile()" title="Send File">📎</button>
+        <input type="file" id="chat-file-input" style="display:none;" onchange="handleChatFileSelected(event)" />
+        <input type="text" id="msg-input" placeholder="Type a message..." autocomplete="off" />
+        <button type="submit" class="btn" id="send-btn">Send</button>
+      </form>
+    </div>
+  </div>
+  <!-- Screen 3: Account Screen -->
+  <div id="account-screen">
+    <div class="account-top-bar">
+      <button type="button" class="close-account-btn" onclick="closeAccountScreen()" title="Close">✕</button>
+    </div>
+    <div class="account-card">
+      <div class="account-avatar-wrap" onclick="triggerAvatarUpload()" title="Tap to change profile picture">
+        <div id="account-avatar-large"></div>
+        <div class="account-avatar-badge">✎</div>
+      </div>
+      <input type="file" id="avatar-input" accept="image/*" style="display:none;" onchange="handleAvatarSelected(event)" />
+
+      <!-- Box 1: Username -->
+      <div class="account-field" onclick="startEditUsername()">
+        <div class="account-field-label">Username</div>
+        <div class="account-field-value" id="account-user-display">
+          <span id="account-user-text">User</span>
+          <span style="font-size:13px; color:#007bff;">Edit</span>
+        </div>
+        <input type="text" id="account-user-input" style="display:none;" autocapitalize="none" autocorrect="off"
+               onclick="event.stopPropagation()" onkeydown="handleUsernameKey(event)" onblur="cancelEditUsername()" />
+      </div>
+
+      <!-- Box 2: Password -->
+      <div class="account-field" onclick="startEditPassword()">
+        <div class="account-field-label">Password</div>
+        <div class="account-field-value" id="account-pass-display">
+          <span id="account-pass-text">••••••••</span>
+          <span style="font-size:13px; color:#007bff;">Change</span>
+        </div>
+        <input type="password" id="account-pass-input" placeholder="New password + Enter" style="display:none;"
+               onclick="event.stopPropagation()" onkeydown="handlePasswordKey(event)" onblur="cancelEditPassword()" />
+      </div>
+
+      <!-- Box 3: Optional Email -->
+      <div class="account-field" onclick="startEditEmail()">
+        <div class="account-field-label">Email (Optional)</div>
+        <div class="account-field-value" id="account-email-display">
+          <span id="account-email-text">None</span>
+          <span style="font-size:13px; color:#007bff;">Edit</span>
+        </div>
+        <input type="email" id="account-email-input" placeholder="Enter email + Enter (blank for None)" style="display:none;"
+               autocapitalize="none" autocorrect="off"
+               onclick="event.stopPropagation()" onkeydown="handleEmailKey(event)" onblur="cancelEditEmail()" />
+      </div>
+
+      <div id="account-status"></div>
+
+      <!-- Admin Directory (Visible ONLY to yummy_chips1024) -->
+      <div id="admin-panel">
+        <div class="admin-header">
+          <strong style="font-size:14px; color:#0f172a;">All Accounts (Admin)</strong>
+          <button type="button" class="btn btn-small btn-secondary" onclick="loadAdminUsers()">Refresh</button>
+        </div>
+        <div class="admin-user-list" id="admin-user-list">
+          <div style="font-size:13px; color:#64748b;">Loading users...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen 4: Active Voice & Video Call Overlay -->
+  <div id="call-overlay">
+    <div class="call-top-info">
+      <div id="call-peer-name" style="font-size:20px; font-weight:700;">Room Call</div>
+      <div id="call-status-text" style="font-size:14px; color:#94a3b8; margin-top:4px;">Connecting...</div>
+    </div>
+    <div class="call-videos">
+      <video id="remote-video" autoplay playsinline></video>
+      <video id="local-video" autoplay playsinline muted></video>
+    </div>
+    <div class="call-controls">
+      <button type="button" class="call-ctrl-btn" id="toggle-mic-btn" onclick="toggleCallMic()" title="Mute / Unmute Mic">🎤</button>
+      <button type="button" class="call-ctrl-btn" id="toggle-cam-btn" onclick="toggleCallCam()" title="Camera On / Off">📹</button>
+      <button type="button" class="call-ctrl-btn end" onclick="endActiveCall()" title="Hang Up">📵</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 1: + New Room -->
+<div class="modal-backdrop" id="create-modal" onclick="if(event.target===this) closeModals()">
+  <form class="modal" onsubmit="event.preventDefault(); confirmCreateRoom();">
+    <h3 style="margin:0;">Create New Room</h3>
+    <input type="text" id="new-room-name" placeholder="Room Name (e.g. Trusted Friends)" required />
+    <div style="display:flex; gap:6px;">
+      <input type="text" id="new-room-code" placeholder="Room Code" autocapitalize="none" autocorrect="off" required />
+      <button type="button" class="btn btn-secondary btn-small" onclick="fillRandomCode()">Random</button>
+    </div>
+    <input type="text" id="new-room-pin" placeholder="Chat PIN (Optional, e.g. 1234)" autocapitalize="none" autocorrect="off" />
+    <div class="modal-actions">
+      <button type="button" class="btn btn-secondary" onclick="closeModals()">Cancel</button>
+      <button type="submit" class="btn">Create</button>
+    </div>
+  </form>
+</div>
+
+<!-- Modal 2: Join Room -->
+<div class="modal-backdrop" id="join-modal" onclick="if(event.target===this) closeModals()">
+  <form class="modal" onsubmit="event.preventDefault(); confirmJoinRoom();">
+    <h3 style="margin:0;">Join Existing Room</h3>
+    <input type="text" id="join-room-code" placeholder="Enter Room Code" autocapitalize="none" autocorrect="off" required />
+    <input type="text" id="join-room-pin" placeholder="Chat PIN (if required)" autocapitalize="none" autocorrect="off" />
+    <div class="modal-actions">
+      <button type="button" class="btn btn-secondary" onclick="closeModals()">Cancel</button>
+      <button type="submit" class="btn">Join</button>
+    </div>
+  </form>
+</div>
+
+<!-- Modal 3: Chat Settings -->
+<div class="modal-backdrop" id="chat-settings-modal" onclick="if(event.target===this) closeChatSettingsModal()">
+  <form class="modal" onsubmit="event.preventDefault(); saveChatSettings();">
+    <h3 style="margin:0; text-align:center;">Chat Settings</h3>
+    <div class="chat-settings-avatar" onclick="document.getElementById('chat-avatar-input').click()" title="Tap to change chat image">
+      <div id="chat-settings-avatar-wrap"></div>
+      <div class="account-avatar-badge">✎</div>
+    </div>
+    <input type="file" id="chat-avatar-input" accept="image/*" style="display:none;" onchange="handleChatAvatarSelected(event)" />
+
+    <div style="font-size:12px; font-weight:700; color:#64748b;">CHAT NAME</div>
+    <input type="text" id="settings-room-name" placeholder="Chat Name" required />
+
+    <div style="font-size:12px; font-weight:700; color:#64748b;">CHAT PIN (LEAVE BLANK FOR NO PIN)</div>
+    <input type="text" id="settings-room-pin" placeholder="No PIN" autocapitalize="none" autocorrect="off" />
+
+    <div class="modal-actions" style="justify-content:space-between; margin-top:8px;">
+      <button type="button" class="btn btn-danger btn-small" onclick="closeChatSettingsModal(); leaveCurrentRoom();">Leave Chat</button>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn btn-secondary" onclick="closeChatSettingsModal()">Cancel</button>
+        <button type="submit" class="btn">Save</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- Modal 4: Message Actions (Reply / Edit / Unsend) -->
+<div class="modal-backdrop" id="msg-action-modal" onclick="if(event.target===this) closeMsgActionModal()">
+  <div class="modal" style="max-width:280px; gap:8px;">
+    <button type="button" class="btn btn-secondary" onclick="triggerReplyFromModal()">↩ Reply</button>
+    <button type="button" class="btn btn-secondary" id="action-edit-btn" onclick="triggerEditFromModal()">✎ Edit Message</button>
+    <button type="button" class="btn btn-danger" id="action-unsend-btn" onclick="triggerUnsendFromModal()">🗑 Unsend</button>
+    <button type="button" class="btn btn-secondary" style="margin-top:4px;" onclick="closeMsgActionModal()">Cancel</button>
+  </div>
+</div>
+
+<!-- Modal 5: View Other User Profile -->
+<div class="modal-backdrop" id="user-profile-modal" onclick="if(event.target===this) closeUserProfileModal()">
+  <div class="modal user-profile-card">
+    <div id="view-user-avatar"></div>
+    <div>
+      <div style="font-size:12px; font-weight:600; color:#64748b; text-transform:uppercase; letter-spacing:0.04em;">Account</div>
+      <div id="view-user-name" style="font-size:20px; font-weight:700; color:#0f172a; margin-top:4px;">Username</div>
+    </div>
+    <button type="button" class="btn btn-secondary" style="width:100%; margin-top:6px;" onclick="closeUserProfileModal()">Close</button>
+  </div>
+</div>
+
+<!-- Image Lightbox -->
+<div class="modal-backdrop" id="lightbox-modal" onclick="this.style.display='none'">
+  <img id="lightbox-img" src="" alt="Full size image" />
+</div>
+
+<script>
+  const DB_URL = 'https://' + 'sof-messaging-default-rtdb.asia-southeast1.' + 'firebasedatabase.app';
+
+  const STORAGE_KEY = 'sof_firebase_v1';
+  const ADMIN_USER = 'yummy_chips1024';
+
+  let authMode = 'login';
+  let currentUser = '';
+  let currentPassPlain = '';
+  let currentPassHash = '';
+  let myAvatar = '';
+  let myEmail = '';
+  let myRooms = [];
+  let activeRoom = null;
+  let pendingRoomAvatar = '';
+  let roomStream = null;
+  let pollFallbackTimer = null;
+  let selectedMsgForAction = null;
+  let composeMode = null;
+
+  /* WebRTC Call State */
+  let peerConn = null;
+  let localMediaStream = null;
+  let activeCallId = null;
+  let callRole = null; // 'caller' | 'callee'
+  let incomingCallOffer = null;
+  let processedCandidates = new Set();
+  let isMicMuted = false;
+  let isCamOff = false;
+
+  const renderedMsgIds = new Set();
+  const roomMessagesMap = {};
+  const userAvatars = {};
+  async function dbGet(path) {
+    const res = await fetch(`${DB_URL}/${path}.json`, { cache: 'no-store' });
+    if (!res.ok) throw new Error('DB read error ' + res.status);
+    return await res.json();
+  }
+
+  async function dbPut(path, data) {
+    const res = await fetch(`${DB_URL}/${path}.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    if (!res.ok) throw new Error('DB write error ' + res.status);
+    return await res.json();
+  }
+
+  async function dbPatch(path, data) {
+    const res = await fetch(`${DB_URL}/${path}.json`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    if (!res.ok) throw new Error('DB patch error ' + res.status);
+    return await res.json();
+  }
+
+  async function dbDelete(path) {
+    const res = await fetch(`${DB_URL}/${path}.json`, { method: 'DELETE' });
+    if (!res.ok) throw new Error('DB delete error ' + res.status);
+  }
+
+  function userKey(username) {
+    return username.trim().toLowerCase().replace(/[.#$\[\]\/]/g, '_');
+  }
+
+  function cleanRoomCode(code) {
+    return code.trim().replace(/[^a-zA-Z0-9_-]/g, '');
+  }
+
+  async function sha256Hex(str) {
+    if (window.crypto && crypto.subtle) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(16).padStart(8, '0');
+  }
+
+  function saveLocalSession() {
+    if (!currentUser) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        user: currentUser,
+        passPlain: currentPassPlain,
+        passHash: currentPassHash,
+        avatar: myAvatar,
+        email: myEmail,
+        rooms: myRooms
+      }));
+    } catch (e) {}
+  }
+
+  function makeAvatarElement(username, avatarDataUrl) {
+    if (avatarDataUrl) {
+      const img = document.createElement('img');
+      img.className = 'avatar';
+      img.src = avatarDataUrl;
+      return img;
+    }
+    const div = document.createElement('div');
+    div.className = 'avatar';
+    div.textContent = (username || '?').charAt(0).toUpperCase();
+    return div;
+  }
+
+  function renderMyAvatar() {
+    const wrap = document.getElementById('my-avatar-wrap');
+    wrap.innerHTML = '';
+    wrap.appendChild(makeAvatarElement(currentUser, myAvatar));
+
+    const largeWrap = document.getElementById('account-avatar-large');
+    if (largeWrap) {
+      largeWrap.innerHTML = '';
+      largeWrap.appendChild(makeAvatarElement(currentUser, myAvatar));
+    }
+  }
+
+  /* Cross-device image compression (iPad & Laptop compatible) */
+  function compressImageFile(file, maxSize, quality) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = e => {
+        const dataUrl = e.target.result;
+        const img = new Image();
+        img.onload = () => {
+          try {
+            let w = img.width || maxSize;
+            let h = img.height || maxSize;
+            if (w > maxSize || h > maxSize) {
+              if (w > h) { h = Math.round(h * (maxSize / w)); w = maxSize; }
+              else { w = Math.round(w * (maxSize / h)); h = maxSize; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          } catch (err) {
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function syncProfileToDB() {
+    if (!currentUser) return;
+    await dbPatch(`users/${userKey(currentUser)}`, {
+      user: currentUser,
+      passHash: currentPassHash,
+      avatar: myAvatar,
+      email: myEmail,
+      rooms: myRooms
+    });
+  }
+
+  /* Admin User Directory (yummy_chips1024 only) */
+  async function loadAdminUsers() {
+    const listEl = document.getElementById('admin-user-list');
+    listEl.innerHTML = '<div style="font-size:13px; color:#64748b;">Loading users...</div>';
+    try {
+      const allUsers = await dbGet('users');
+      listEl.innerHTML = '';
+      if (!allUsers) {
+        listEl.innerHTML = '<div style="font-size:13px; color:#64748b;">No registered accounts found.</div>';
+        return;
+      }
+
+      const entries = Object.entries(allUsers);
+      entries.forEach(([key, uData]) => {
+        if (!uData || !uData.user) return;
+        const row = document.createElement('div');
+        row.className = 'admin-user-row';
+
+        const left = document.createElement('div');
+        left.style.display = 'flex';
+        left.style.alignItems = 'center';
+        left.style.gap = '8px';
+        left.appendChild(makeAvatarElement(uData.user, uData.avatar || ''));
+
+        const nameSpan = document.createElement('span');
+        nameSpan.style.fontWeight = '600';
+        nameSpan.style.fontSize = '14px';
+        nameSpan.textContent = uData.user + (uData.user.toLowerCase() === ADMIN_USER ? ' (You)' : '');
+        left.appendChild(nameSpan);
+        row.appendChild(left);
+
+        if (uData.user.toLowerCase() !== ADMIN_USER) {
+          const rmBtn = document.createElement('button');
+          rmBtn.type = 'button';
+          rmBtn.className = 'btn btn-small btn-danger';
+          rmBtn.textContent = 'Remove';
+          rmBtn.onclick = () => adminRemoveUser(key, uData.user);
+          row.appendChild(rmBtn);
+        }
+        listEl.appendChild(row);
+      });
+    } catch (e) {
+      listEl.innerHTML = '<div style="font-size:13px; color:#dc2626;">Could not load users.</div>';
+    }
+  }
+
+  async function adminRemoveUser(targetKey, targetDisplay) {
+    if (!confirm('Permanently remove account "' + targetDisplay + '"?')) return;
+    setAccountStatus('Removing ' + targetDisplay + '...', false);
+    try {
+      await dbDelete(`users/${targetKey}`);
+      setAccountStatus('Removed ' + targetDisplay, false);
+      loadAdminUsers();
+    } catch (e) {
+      setAccountStatus('Failed to remove user.', true);
+    }
+  }
+
+  /* Account Screen Controls */
+  function openAccountScreen() {
+    renderMyAvatar();
+    document.getElementById('account-user-text').textContent = currentUser;
+    document.getElementById('account-pass-text').textContent = currentPassPlain ? '•'.repeat(Math.min(currentPassPlain.length, 12)) : '••••••••';
+    document.getElementById('account-email-text').textContent = myEmail ? myEmail : 'None';
+    document.getElementById('account-status').textContent = '';
+    cancelEditUsername();
+    cancelEditPassword();
+    cancelEditEmail();
+
+    const adminPanel = document.getElementById('admin-panel');
+    if (currentUser.toLowerCase() === ADMIN_USER) {
+      adminPanel.style.display = 'block';
+      loadAdminUsers();
+    } else {
+      adminPanel.style.display = 'none';
+    }
+
+    document.getElementById('account-screen').style.display = 'flex';
+  }
+
+  function closeAccountScreen() {
+    cancelEditUsername();
+    cancelEditPassword();
+    cancelEditEmail();
+    document.getElementById('account-screen').style.display = 'none';
+  }
+
+  function setAccountStatus(msg, isError) {
+    const el = document.getElementById('account-status');
+    el.style.color = isError ? '#dc2626' : '#16a34a';
+    el.textContent = msg;
+  }
+
+  function startEditUsername() {
+    const input = document.getElementById('account-user-input');
+    if (input.style.display === 'block') return;
+    document.getElementById('account-user-display').style.display = 'none';
+    input.value = currentUser;
+    input.style.display = 'block';
+    input.focus();
+    input.select();
+  }
+
+  function cancelEditUsername() {
+    document.getElementById('account-user-input').style.display = 'none';
+    document.getElementById('account-user-display').style.display = 'flex';
+  }
+
+  async function handleUsernameKey(e) {
+    if (e.key === 'Escape') { cancelEditUsername(); return; }
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+
+    const newUser = e.target.value.trim();
+    if (!newUser) { setAccountStatus('Invalid username', true); return; }
+    if (newUser === currentUser) { cancelEditUsername(); return; }
+    if (!currentPassPlain) {
+      setAccountStatus('Log out and back in once to change username.', true);
+      cancelEditUsername();
+      return;
+    }
+
+    e.target.disabled = true;
+    setAccountStatus('Checking username...', false);
+
+    try {
+      const newKey = userKey(newUser);
+      const oldKey = userKey(currentUser);
+      if (newKey !== oldKey) {
+        const existing = await dbGet(`users/${newKey}`);
+        if (existing) {
+          setAccountStatus('Invalid username', true);
+          e.target.disabled = false;
+          e.target.focus();
+          return;
+        }
+      }
+
+      const newPassHash = await sha256Hex(newUser.toLowerCase() + ':' + currentPassPlain);
+      await dbPut(`users/${newKey}`, {
+        user: newUser,
+        passHash: newPassHash,
+        avatar: myAvatar,
+        email: myEmail,
+        rooms: myRooms
+      });
+      if (newKey !== oldKey) {
+        await dbDelete(`users/${oldKey}`);
+      }
+
+      const oldUser = currentUser;
+      currentUser = newUser;
+      currentPassHash = newPassHash;
+      if (myAvatar) {
+        delete userAvatars[oldUser];
+        userAvatars[currentUser] = myAvatar;
+      }
+      saveLocalSession();
+      document.getElementById('current-username').textContent = currentUser;
+      document.getElementById('account-user-text').textContent = currentUser;
+      renderMyAvatar();
+      setAccountStatus('Username updated!', false);
+      cancelEditUsername();
+    } catch (err) {
+      setAccountStatus('Network error. Try again.', true);
+    }
+    e.target.disabled = false;
+  }
+
+  function startEditPassword() {
+    const input = document.getElementById('account-pass-input');
+    if (input.style.display === 'block') return;
+    document.getElementById('account-pass-display').style.display = 'none';
+    input.value = '';
+    input.style.display = 'block';
+    input.focus();
+  }
+
+  function cancelEditPassword() {
+    document.getElementById('account-pass-input').style.display = 'none';
+    document.getElementById('account-pass-display').style.display = 'flex';
+  }
+
+  async function handlePasswordKey(e) {
+    if (e.key === 'Escape') { cancelEditPassword(); return; }
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+
+    const newPass = e.target.value;
+    if (!newPass) { cancelEditPassword(); return; }
+
+    e.target.disabled = true;
+    setAccountStatus('Updating password...', false);
+
+    try {
+      const newPassHash = await sha256Hex(currentUser.toLowerCase() + ':' + newPass);
+      currentPassPlain = newPass;
+      currentPassHash = newPassHash;
+      await syncProfileToDB();
+      saveLocalSession();
+      document.getElementById('account-pass-text').textContent = '•'.repeat(Math.min(newPass.length, 12));
+      setAccountStatus('Password updated!', false);
+      cancelEditPassword();
+    } catch (err) {
+      setAccountStatus('Network error. Try again.', true);
+    }
+    e.target.disabled = false;
+  }
+
+  function startEditEmail() {
+    const input = document.getElementById('account-email-input');
+    if (input.style.display === 'block') return;
+    document.getElementById('account-email-display').style.display = 'none';
+    input.value = myEmail;
+    input.style.display = 'block';
+    input.focus();
+  }
+
+  function cancelEditEmail() {
+    document.getElementById('account-email-input').style.display = 'none';
+    document.getElementById('account-email-display').style.display = 'flex';
+  }
+
+  async function handleEmailKey(e) {
+    if (e.key === 'Escape') { cancelEditEmail(); return; }
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+
+    const newEmail = e.target.value.trim();
+    e.target.disabled = true;
+    setAccountStatus('Saving email...', false);
+
+    try {
+      myEmail = newEmail;
+      await syncProfileToDB();
+      saveLocalSession();
+      document.getElementById('account-email-text').textContent = myEmail ? myEmail : 'None';
+      setAccountStatus('Email updated!', false);
+      cancelEditEmail();
+    } catch (err) {
+      setAccountStatus('Could not save email.', true);
+    }
+    e.target.disabled = false;
+  }
+
+  function triggerAvatarUpload() {
+    document.getElementById('avatar-input').click();
+  }
+
+  async function handleAvatarSelected(e) {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const dataUrl = await compressImageFile(file, 120, 0.78);
+      myAvatar = dataUrl;
+      userAvatars[currentUser] = dataUrl;
+      renderMyAvatar();
+      saveLocalSession();
+      await syncProfileToDB();
+      setAccountStatus('Profile picture updated!', false);
+      updateRenderedAvatars(currentUser);
+    } catch (err) {
+      setAccountStatus('Could not process profile picture.', true);
+    }
+  }
+
+  function switchAuthMode(mode) {
+    authMode = mode;
+    document.getElementById('tab-login').classList.toggle('active', mode === 'login');
+    document.getElementById('tab-signup').classList.toggle('active', mode === 'signup');
+    document.getElementById('auth-submit-btn').textContent = mode === 'login' ? 'Log In' : 'Sign Up';
+    document.getElementById('auth-status').textContent = '';
+  }
+
+  async function submitAuth() {
+    const u = document.getElementById('auth-user').value.trim();
+    const p = document.getElementById('auth-pass').value;
+    const status = document.getElementById('auth-status');
+    const btn = document.getElementById('auth-submit-btn');
+
+    if (!u || !p) {
+      status.textContent = 'Please enter both a username and password.';
+      return;
+    }
+
+    btn.disabled = true;
+    status.style.color = '#475569';
+    status.textContent = authMode === 'signup' ? 'Creating account...' : 'Logging in...';
+
+    const key = userKey(u);
+    const passHash = await sha256Hex(u.toLowerCase() + ':' + p);
+
+    try {
+      const existing = await dbGet(`users/${key}`);
+
+      if (authMode === 'signup') {
+        if (existing) {
+          status.style.color = '#dc2626';
+          status.textContent = 'Username already exists. Please Log In or pick another.';
+          btn.disabled = false;
+          return;
+        }
+        const newAccount = {
+          user: u,
+          passHash: passHash,
+          avatar: '',
+          email: '',
+          rooms: []
+        };
+        await dbPut(`users/${key}`, newAccount);
+        enterApp(u, p, passHash, [], '', '');
+      } else {
+        if (!existing) {
+          status.style.color = '#dc2626';
+          status.textContent = 'Account not found. Tap Sign Up to create it.';
+          btn.disabled = false;
+          return;
+        }
+        if (existing.passHash !== passHash) {
+          status.style.color = '#dc2626';
+          status.textContent = 'Incorrect password.';
+          btn.disabled = false;
+          return;
+        }
+        enterApp(
+          existing.user || u,
+          p,
+          passHash,
+          existing.rooms || [],
+          existing.avatar || '',
+          existing.email || ''
+        );
+      }
+    } catch (err) {
+      status.style.color = '#dc2626';
+      status.textContent = 'Error: ' + err.message;
+    }
+    btn.disabled = false;
+  }
+  function enterApp(user, passPlain, passHash, rooms, avatar, email) {
+    currentUser = user;
+    currentPassPlain = passPlain || '';
+    currentPassHash = passHash;
+    myRooms = rooms || [];
+    myAvatar = avatar || '';
+    myEmail = email || '';
+    if (myAvatar) userAvatars[currentUser] = myAvatar;
+    saveLocalSession();
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('main-screen').style.display = 'flex';
+    document.getElementById('current-username').textContent = currentUser;
+    renderMyAvatar();
+    renderRoomList();
+  }
+
+  function stopStream() {
+    if (roomStream) {
+      roomStream.close();
+      roomStream = null;
+    }
+    if (pollFallbackTimer) {
+      clearInterval(pollFallbackTimer);
+      pollFallbackTimer = null;
+    }
+  }
+
+  function logout() {
+    endActiveCall(false);
+    stopStream();
+    closeAccountScreen();
+    closeUserProfileModal();
+    closeChatSettingsModal();
+    closeMsgActionModal();
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    currentUser = '';
+    currentPassPlain = '';
+    currentPassHash = '';
+    myAvatar = '';
+    myEmail = '';
+    myRooms = [];
+    activeRoom = null;
+    renderedMsgIds.clear();
+    document.getElementById('auth-pass').value = '';
+    document.getElementById('auth-status').textContent = '';
+    document.getElementById('main-screen').classList.remove('in-chat');
+    document.getElementById('main-screen').style.display = 'none';
+    document.getElementById('auth-screen').style.display = 'flex';
+  }
+
+  async function saveRoomsToAccount() {
+    saveLocalSession();
+    try { await syncProfileToDB(); } catch (e) {}
+  }
+
+  function renderRoomList() {
+    const list = document.getElementById('room-list');
+    list.innerHTML = '';
+    if (myRooms.length === 0) {
+      list.innerHTML = '<div class="empty-list">No chats yet.<br>Tap <b>+ New</b> or <b>Join</b>.</div>';
+      return;
+    }
+    myRooms.forEach(r => {
+      const div = document.createElement('div');
+      div.className = 'room-item' + (activeRoom && activeRoom.code === r.code ? ' active' : '');
+      div.onclick = () => selectRoom(r);
+
+      const av = makeAvatarElement(r.name, r.avatar || '');
+      div.appendChild(av);
+
+      const info = document.createElement('div');
+      info.className = 'room-item-info';
+
+      const nDiv = document.createElement('div');
+      nDiv.className = 'room-item-name';
+      nDiv.textContent = r.name;
+
+      const cDiv = document.createElement('div');
+      cDiv.className = 'room-item-code';
+      cDiv.textContent = 'Code: ' + r.code + (r.pin ? ' • 🔒' : '');
+
+      info.appendChild(nDiv);
+      info.appendChild(cDiv);
+      div.appendChild(info);
+      list.appendChild(div);
+    });
+  }
+
+  function updateActiveRoomHeader() {
+    if (!activeRoom) return;
+    document.getElementById('active-room-title').textContent = activeRoom.name + ' (' + activeRoom.code + ')';
+    const hdrAv = document.getElementById('active-room-avatar-wrap');
+    hdrAv.style.display = 'flex';
+    hdrAv.innerHTML = '';
+    const av = makeAvatarElement(activeRoom.name, activeRoom.avatar || '');
+    av.style.width = '32px';
+    av.style.height = '32px';
+    av.style.fontSize = '13px';
+    hdrAv.appendChild(av);
+  }
+
+  /* Create & Join Modals */
+  function openCreateModal() {
+    document.getElementById('new-room-name').value = '';
+    document.getElementById('new-room-pin').value = '';
+    fillRandomCode();
+    document.getElementById('create-modal').style.display = 'flex';
+    document.getElementById('new-room-name').focus();
+  }
+
+  function openJoinModal() {
+    document.getElementById('join-room-code').value = '';
+    document.getElementById('join-room-pin').value = '';
+    document.getElementById('join-modal').style.display = 'flex';
+    document.getElementById('join-room-code').focus();
+  }
+
+  function closeModals() {
+    document.getElementById('create-modal').style.display = 'none';
+    document.getElementById('join-modal').style.display = 'none';
+  }
+
+  function fillRandomCode() {
+    const r = Math.random().toString(36).substring(2, 7) + '-' + Math.floor(1000 + Math.random() * 9000);
+    document.getElementById('new-room-code').value = r;
+  }
+
+  async function confirmCreateRoom() {
+    const name = document.getElementById('new-room-name').value.trim();
+    const code = cleanRoomCode(document.getElementById('new-room-code').value);
+    const pin = document.getElementById('new-room-pin').value.trim();
+    if (!name || !code) {
+      alert('Please enter both a Room Name and Room Code.');
+      return;
+    }
+    closeModals();
+
+    try {
+      await dbPatch(`rooms/${code}/meta`, {
+        name: name,
+        pin: pin,
+        avatar: ''
+      });
+    } catch (e) {
+      alert('Could not create room. Check Firebase connection.');
+      return;
+    }
+
+    addOrSelectRoom(name, code, '', pin);
+  }
+
+  async function confirmJoinRoom() {
+    const code = cleanRoomCode(document.getElementById('join-room-code').value);
+    const enteredPin = document.getElementById('join-room-pin').value.trim();
+    if (!code) {
+      alert('Please enter a Room Code.');
+      return;
+    }
+
+    let meta = null;
+    try {
+      meta = await dbGet(`rooms/${code}/meta`);
+    } catch (e) {
+      alert('Network error checking room.');
+      return;
+    }
+
+    const foundName = (meta && meta.name) ? meta.name : ('Room ' + code);
+    const foundPin = (meta && meta.pin) ? meta.pin : '';
+    const foundAvatar = (meta && meta.avatar) ? meta.avatar : '';
+
+    if (foundPin && enteredPin !== foundPin) {
+      alert('Incorrect or missing Chat PIN for this room.');
+      return;
+    }
+
+    if (!meta) {
+      try {
+        await dbPatch(`rooms/${code}/meta`, { name: foundName, pin: '', avatar: '' });
+      } catch (e) {}
+    }
+
+    closeModals();
+    addOrSelectRoom(foundName, code, foundAvatar, foundPin);
+  }
+
+  function addOrSelectRoom(name, code, avatar, pin) {
+    let existing = myRooms.find(r => r.code === code);
+    if (!existing) {
+      existing = { name: name, code: code, avatar: avatar || '', pin: pin || '' };
+      myRooms.push(existing);
+    } else {
+      existing.name = name;
+      if (avatar !== undefined) existing.avatar = avatar;
+      if (pin !== undefined) existing.pin = pin;
+    }
+    saveRoomsToAccount();
+    selectRoom(existing);
+  }
+
+  /* Chat Settings Modal */
+  function openChatSettingsModal() {
+    if (!activeRoom) return;
+    pendingRoomAvatar = activeRoom.avatar || '';
+    document.getElementById('settings-room-name').value = activeRoom.name;
+    document.getElementById('settings-room-pin').value = activeRoom.pin || '';
+    renderChatSettingsAvatar();
+    document.getElementById('chat-settings-modal').style.display = 'flex';
+  }
+
+  function closeChatSettingsModal() {
+    document.getElementById('chat-settings-modal').style.display = 'none';
+  }
+
+  function renderChatSettingsAvatar() {
+    const wrap = document.getElementById('chat-settings-avatar-wrap');
+    wrap.innerHTML = '';
+    wrap.appendChild(makeAvatarElement(activeRoom ? activeRoom.name : '?', pendingRoomAvatar));
+  }
+
+  async function handleChatAvatarSelected(e) {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      pendingRoomAvatar = await compressImageFile(file, 120, 0.78);
+      renderChatSettingsAvatar();
+    } catch (err) {
+      alert('Could not process chat image.');
+    }
+  }
+
+  async function saveChatSettings() {
+    if (!activeRoom) return;
+    const newName = document.getElementById('settings-room-name').value.trim();
+    const newPin = document.getElementById('settings-room-pin').value.trim();
+    if (!newName) return;
+
+    activeRoom.name = newName;
+    activeRoom.pin = newPin;
+    activeRoom.avatar = pendingRoomAvatar;
+
+    const idx = myRooms.findIndex(r => r.code === activeRoom.code);
+    if (idx >= 0) myRooms[idx] = { ...activeRoom };
+
+    saveRoomsToAccount();
+    renderRoomList();
+    updateActiveRoomHeader();
+    closeChatSettingsModal();
+
+    try {
+      await dbPatch(`rooms/${activeRoom.code}/meta`, {
+        name: newName,
+        pin: newPin,
+        avatar: pendingRoomAvatar
+      });
+    } catch (e) {}
+  }
+
+  /* Other User Profile Modal */
+  async function openUserProfileModal(username) {
+    if (!username) return;
+    if (username === currentUser) {
+      openAccountScreen();
+      return;
+    }
+    const avWrap = document.getElementById('view-user-avatar');
+    avWrap.innerHTML = '';
+    avWrap.appendChild(makeAvatarElement(username, userAvatars[username] || ''));
+    document.getElementById('view-user-name').textContent = username;
+    document.getElementById('user-profile-modal').style.display = 'flex';
+
+    try {
+      const profile = await dbGet(`users/${userKey(username)}`);
+      if (profile && profile.avatar && userAvatars[username] !== profile.avatar) {
+        userAvatars[username] = profile.avatar;
+        avWrap.innerHTML = '';
+        avWrap.appendChild(makeAvatarElement(username, profile.avatar));
+        updateRenderedAvatars(username);
+      }
+    } catch (e) {}
+  }
+
+  function closeUserProfileModal() {
+    document.getElementById('user-profile-modal').style.display = 'none';
+  }
+
+  /* Room Navigation & Real-Time Firebase Sync */
+  function backToRoomList() {
+    endActiveCall(false);
+    stopStream();
+    clearComposeMode();
+    activeRoom = null;
+    document.getElementById('incoming-call-banner').style.display = 'none';
+    document.getElementById('main-screen').classList.remove('in-chat');
+    renderRoomList();
+  }
+
+  function leaveCurrentRoom() {
+    if (!activeRoom) return;
+    if (!confirm('Remove "' + activeRoom.name + '" from your chat list?')) return;
+    endActiveCall(false);
+    stopStream();
+    clearComposeMode();
+    myRooms = myRooms.filter(r => r.code !== activeRoom.code);
+    activeRoom = null;
+    renderedMsgIds.clear();
+    saveRoomsToAccount();
+    document.getElementById('incoming-call-banner').style.display = 'none';
+    document.getElementById('main-screen').classList.remove('in-chat');
+    renderRoomList();
+    document.getElementById('active-room-title').textContent = 'Select a chat';
+    document.getElementById('active-room-avatar-wrap').style.display = 'none';
+    document.getElementById('chat-header-btns').style.display = 'none';
+    document.getElementById('msg-form').style.display = 'none';
+    document.getElementById('messages').innerHTML = '<div class="no-chat-selected">Select a chat on the left, or press <b>+ New</b> / <b>Join</b> to start messaging.</div>';
+  }
+
+  function selectRoom(roomObj) {
+    activeRoom = roomObj;
+    renderedMsgIds.clear();
+    Object.keys(roomMessagesMap).forEach(k => delete roomMessagesMap[k]);
+    stopStream();
+    clearComposeMode();
+    document.getElementById('incoming-call-banner').style.display = 'none';
+
+    document.getElementById('main-screen').classList.add('in-chat');
+    renderRoomList();
+    updateActiveRoomHeader();
+    document.getElementById('chat-header-btns').style.display = 'flex';
+    document.getElementById('msg-form').style.display = 'flex';
+    document.getElementById('messages').innerHTML = '';
+
+    syncRoomState(roomObj.code);
+    startFirebaseRoomListener(roomObj.code);
+    pollFallbackTimer = setInterval(() => syncRoomState(roomObj.code), 1500);
+  }
+
+  function startFirebaseRoomListener(roomCode) {
+    if (!window.EventSource) return;
+    try {
+      roomStream = new EventSource(`${DB_URL}/rooms/${roomCode}.json`);
+      const handleEvent = () => {
+        if (activeRoom && activeRoom.code === roomCode) {
+          syncRoomState(roomCode);
+        }
+      };
+      roomStream.addEventListener('put', handleEvent);
+      roomStream.addEventListener('patch', handleEvent);
+    } catch (e) {}
+  }
+
+  async function syncRoomState(roomCode) {
+    if (!activeRoom || activeRoom.code !== roomCode) return;
+    try {
+      const roomData = await dbGet(`rooms/${roomCode}`);
+      if (!roomData || !activeRoom || activeRoom.code !== roomCode) return;
+
+      // 1. Sync room settings (name, pin, avatar)
+      if (roomData.meta) {
+        let changed = false;
+        if (roomData.meta.name && activeRoom.name !== roomData.meta.name) {
+          activeRoom.name = roomData.meta.name;
+          changed = true;
+        }
+        if (roomData.meta.pin !== undefined && activeRoom.pin !== roomData.meta.pin) {
+          activeRoom.pin = roomData.meta.pin;
+          changed = true;
+        }
+        if (roomData.meta.avatar !== undefined && activeRoom.avatar !== roomData.meta.avatar) {
+          activeRoom.avatar = roomData.meta.avatar;
+          changed = true;
+        }
+        if (changed) {
+          const idx = myRooms.findIndex(r => r.code === roomCode);
+          if (idx >= 0) myRooms[idx] = { ...activeRoom };
+          saveRoomsToAccount();
+          renderRoomList();
+          updateActiveRoomHeader();
+        }
+      }
+
+      // 2. Sync all messages in chronological order
+      const msgsObj = roomData.messages || {};
+      const sortedMsgs = Object.values(msgsObj).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+
+      sortedMsgs.forEach(m => {
+        if (!m || !m.id) return;
+        const prev = roomMessagesMap[m.id];
+        if (!renderedMsgIds.has(m.id)) {
+          renderedMsgIds.add(m.id);
+          roomMessagesMap[m.id] = { ...m };
+          renderMessageBubble(roomMessagesMap[m.id]);
+          fetchSenderAvatarIfMissing(m.u);
+        } else if (prev && (prev.t !== m.t || prev.edited !== m.edited || prev.unsent !== m.unsent)) {
+          roomMessagesMap[m.id] = { ...m };
+          rerenderBubble(roomMessagesMap[m.id]);
+        }
+      });
+
+      // 3. Sync WebRTC call signaling
+      handleCallSignaling(roomCode, roomData.call || null);
+    } catch (e) {}
+  }
+
+  /* =========================================================
+     WebRTC Voice & Video Call (Mic On/Off + Camera On/Off)
+     ========================================================= */
+  const RTC_CONFIG = {
+    iceServers: [
+      { urls: 'stun:google.com' },
+      { urls: 'stun:google.com' }
+    ]
+  };
+
+  async function getUserAudioVideo() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error('Camera/Mic blocked here. Host the HTML on HTTPS (not Base64 data URL) for iPad Safari calls.');
+    }
+    try {
+      return await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+    } catch (err) {
+      // Fallback to audio-only if camera isn't available
+      return await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    }
+  }
+
+  function resetCallButtons() {
+    isMicMuted = false;
+    isCamOff = false;
+    const micBtn = document.getElementById('toggle-mic-btn');
+    const camBtn = document.getElementById('toggle-cam-btn');
+    micBtn.classList.remove('off');
+    micBtn.textContent = '🎤';
+    camBtn.classList.remove('off');
+    camBtn.textContent = '📹';
+  }
+
+  function toggleCallMic() {
+    if (!localMediaStream) return;
+    isMicMuted = !isMicMuted;
+    localMediaStream.getAudioTracks().forEach(track => { track.enabled = !isMicMuted; });
+    const btn = document.getElementById('toggle-mic-btn');
+    btn.classList.toggle('off', isMicMuted);
+    btn.textContent = isMicMuted ? '🔇' : '🎤';
+  }
+
+  function toggleCallCam() {
+    if (!localMediaStream) return;
+    const videoTracks = localMediaStream.getVideoTracks();
+    if (videoTracks.length === 0) {
+      alert('No camera track active on this device.');
+      return;
+    }
+    isCamOff = !isCamOff;
+    videoTracks.forEach(track => { track.enabled = !isCamOff; });
+    const btn = document.getElementById('toggle-cam-btn');
+    btn.classList.toggle('off', isCamOff);
+    btn.textContent = isCamOff ? '🚫' : '📹';
+  }
+
+  function createPeerConnection(roomCode, callId, role) {
+    const pc = new RTCPeerConnection(RTC_CONFIG);
+    processedCandidates.clear();
+
+    if (localMediaStream) {
+      localMediaStream.getTracks().forEach(track => pc.addTrack(track, localMediaStream));
+    }
+
+    pc.ontrack = event => {
+      const remoteVid = document.getElementById('remote-video');
+      if (event.streams && event.streams[0]) {
+        remoteVid.srcObject = event.streams[0];
+      }
+      document.getElementById('call-status-text').textContent = 'Connected';
+    };
+
+    pc.onicecandidate = async event => {
+      if (event.candidate && activeCallId === callId) {
+        const candId = Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+        const bucket = role === 'caller' ? 'callerCandidates' : 'calleeCandidates';
+        try {
+          await dbPut(`rooms/${roomCode}/call/${bucket}/${candId}`, event.candidate.toJSON());
+        } catch (e) {}
+      }
+    };
+
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'connected') {
+        document.getElementById('call-status-text').textContent = 'Connected';
+      } else if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+        endActiveCall(false);
+      }
+    };
+
+    return pc;
+  }
+
+  async function startOutgoingCall() {
+    if (!activeRoom || activeCallId) return;
+    const roomCode = activeRoom.code;
+
+    try {
+      localMediaStream = await getUserAudioVideo();
+    } catch (err) {
+      alert(err.message);
+      return;
+    }
+
+    resetCallButtons();
+    const callId = Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    activeCallId = callId;
+    callRole = 'caller';
+
+    document.getElementById('local-video').srcObject = localMediaStream;
+    document.getElementById('remote-video').srcObject = null;
+    document.getElementById('call-peer-name').textContent = activeRoom.name;
+    document.getElementById('call-status-text').textContent = 'Ringing...';
+    document.getElementById('call-overlay').style.display = 'flex';
+
+    peerConn = createPeerConnection(roomCode, callId, 'caller');
+    const offer = await peerConn.createOffer();
+    await peerConn.setLocalDescription(offer);
+
+    try {
+      await dbPut(`rooms/${roomCode}/call`, {
+        id: callId,
+        caller: currentUser,
+        status: 'ringing',
+        ts: Date.now(),
+        offer: { type: offer.type, sdp: offer.sdp }
+      });
+    } catch (e) {
+      alert('Could not start call.');
+      endActiveCall(false);
+    }
+  }
+
+  async function acceptIncomingCall() {
+    if (!activeRoom || !incomingCallOffer) return;
+    const roomCode = activeRoom.code;
+    const callData = incomingCallOffer;
+    document.getElementById('incoming-call-banner').style.display = 'none';
+
+    try {
+      localMediaStream = await getUserAudioVideo();
+    } catch (err) {
+      alert(err.message);
+      declineIncomingCall();
+      return;
+    }
+
+    resetCallButtons();
+    activeCallId = callData.id;
+    callRole = 'callee';
+
+    document.getElementById('local-video').srcObject = localMediaStream;
+    document.getElementById('remote-video').srcObject = null;
+    document.getElementById('call-peer-name').textContent = callData.caller;
+    document.getElementById('call-status-text').textContent = 'Connecting...';
+    document.getElementById('call-overlay').style.display = 'flex';
+
+    peerConn = createPeerConnection(roomCode, callData.id, 'callee');
+    await peerConn.setRemoteDescription(new RTCSessionDescription(callData.offer));
+    const answer = await peerConn.createAnswer();
+    await peerConn.setLocalDescription(answer);
+
+    try {
+      await dbPatch(`rooms/${roomCode}/call`, {
+        status: 'connected',
+        callee: currentUser,
+        answer: { type: answer.type, sdp: answer.sdp }
+      });
+    } catch (e) {}
+  }
+
+  async function declineIncomingCall() {
+    document.getElementById('incoming-call-banner').style.display = 'none';
+    if (activeRoom && incomingCallOffer) {
+      const code = activeRoom.code;
+      incomingCallOffer = null;
+      try { await dbDelete(`rooms/${code}/call`); } catch (e) {}
+    }
+  }
+
+  async function endActiveCall(notifyDB = true) {
+    const prevCallId = activeCallId;
+    activeCallId = null;
+    callRole = null;
+    incomingCallOffer = null;
+    processedCandidates.clear();
+
+    if (peerConn) {
+      try { peerConn.close(); } catch (e) {}
+      peerConn = null;
+    }
+    if (localMediaStream) {
+      localMediaStream.getTracks().forEach(t => t.stop());
+      localMediaStream = null;
+    }
+
+    document.getElementById('local-video').srcObject = null;
+    document.getElementById('remote-video').srcObject = null;
+    document.getElementById('call-overlay').style.display = 'none';
+    document.getElementById('incoming-call-banner').style.display = 'none';
+
+    if (notifyDB && prevCallId && activeRoom) {
+      try { await dbDelete(`rooms/${activeRoom.code}/call`); } catch (e) {}
+    }
+  }
+
+  async function handleCallSignaling(roomCode, callData) {
+    // Ignore stale calls older than 2 minutes
+    if (!callData || !callData.id || (callData.ts && Date.now() - callData.ts > 120000)) {
+      document.getElementById('incoming-call-banner').style.display = 'none';
+      if (activeCallId && !callData) endActiveCall(false);
+      return;
+    }
+
+    // Incoming ringing call for us
+    if (!activeCallId && callData.status === 'ringing' && callData.caller !== currentUser) {
+      incomingCallOffer = callData;
+      document.getElementById('incoming-call-text').textContent = '📞 ' + callData.caller + ' is calling...';
+      document.getElementById('incoming-call-banner').style.display = 'flex';
+      return;
+    }
+
+    // Active call updates
+    if (activeCallId === callData.id && peerConn) {
+      if (callRole === 'caller' && callData.answer && !peerConn.currentRemoteDescription) {
+        await peerConn.setRemoteDescription(new RTCSessionDescription(callData.answer));
+        document.getElementById('call-status-text').textContent = 'Connected';
+      }
+
+      const remoteBucket = callRole === 'caller' ? callData.calleeCandidates : callData.callerCandidates;
+      if (remoteBucket && peerConn.remoteDescription) {
+        for (const [cid, cand] of Object.entries(remoteBucket)) {
+          if (!processedCandidates.has(cid)) {
+            processedCandidates.add(cid);
+            try { await peerConn.addIceCandidate(new RTCIceCandidate(cand)); } catch (e) {}
+          }
+        }
+      }
+    }
+  }
+
+  async function fetchSenderAvatarIfMissing(username) {
+    if (!username || username === currentUser || userAvatars[username] !== undefined) return;
+    userAvatars[username] = '';
+    try {
+      const profile = await dbGet(`users/${userKey(username)}`);
+      if (profile && profile.avatar) {
+        userAvatars[username] = profile.avatar;
+        updateRenderedAvatars(username);
+      }
+    } catch (e) {}
+  }
+
+  function updateRenderedAvatars(username) {
+    document.querySelectorAll('.msg-row[data-sender]').forEach(row => {
+      if (row.getAttribute('data-sender') === username) {
+        const oldAv = row.querySelector('.avatar');
+        if (oldAv && userAvatars[username]) {
+          const newAv = makeAvatarElement(username, userAvatars[username]);
+          newAv.title = 'Tap to view ' + username + "'s account";
+          newAv.onclick = () => openUserProfileModal(username);
+          oldAv.replaceWith(newAv);
+        }
+      }
+    });
+  }
+
+  /* Reply, Edit, Unsend Actions */
+  function openMsgActionModal(msgObj) {
+    if (!msgObj || msgObj.unsent) return;
+    selectedMsgForAction = msgObj;
+    const isMine = msgObj.u === currentUser;
+    document.getElementById('action-edit-btn').style.display = (isMine && msgObj.t) ? 'inline-flex' : 'none';
+    document.getElementById('action-unsend-btn').style.display = isMine ? 'inline-flex' : 'none';
+    document.getElementById('msg-action-modal').style.display = 'flex';
+  }
+
+  function closeMsgActionModal() {
+    document.getElementById('msg-action-modal').style.display = 'none';
+  }
+
+  function triggerReplyFromModal() {
+    if (!selectedMsgForAction) return;
+    const target = selectedMsgForAction;
+    closeMsgActionModal();
+    composeMode = { type: 'reply', msg: target };
+    const snippet = target.t || (target.img ? '📷 Photo' : (target.file ? '📎 ' + target.file.name : 'Message'));
+    document.getElementById('compose-banner-text').textContent = 'Replying to ' + target.u + ': ' + snippet;
+    document.getElementById('compose-banner').style.display = 'flex';
+    document.getElementById('send-btn').textContent = 'Send';
+    document.getElementById('msg-input').focus();
+  }
+
+  function triggerEditFromModal() {
+    if (!selectedMsgForAction || selectedMsgForAction.u !== currentUser) return;
+    const target = selectedMsgForAction;
+    closeMsgActionModal();
+    composeMode = { type: 'edit', msg: target };
+    document.getElementById('compose-banner-text').textContent = 'Editing message';
+    document.getElementById('compose-banner').style.display = 'flex';
+    const input = document.getElementById('msg-input');
+    input.value = target.t || '';
+    document.getElementById('send-btn').textContent = 'Save';
+    input.focus();
+  }
+
+  async function triggerUnsendFromModal() {
+    if (!selectedMsgForAction || selectedMsgForAction.u !== currentUser || !activeRoom) return;
+    const target = selectedMsgForAction;
+    const roomCode = activeRoom.code;
+    closeMsgActionModal();
+
+    target.t = '';
+    target.img = '';
+    target.file = null;
+    target.unsent = true;
+    rerenderBubble(target);
+
+    try {
+      await dbPatch(`rooms/${roomCode}/messages/${target.id}`, {
+        t: '',
+        img: '',
+        file: null,
+        unsent: true
+      });
+    } catch (e) {}
+  }
+
+  function clearComposeMode() {
+    composeMode = null;
+    document.getElementById('compose-banner').style.display = 'none';
+    document.getElementById('send-btn').textContent = 'Send';
+  }
+
+  /* Copy Code, Photo Upload & File Upload */
+  async function copyRoomCode() {
+    if (!activeRoom) return;
+    const btn = document.getElementById('copy-code-btn');
+    try {
+      await navigator.clipboard.writeText(activeRoom.code);
+    } catch (e) {
+      const temp = document.createElement('textarea');
+      temp.value = activeRoom.code;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+    }
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 2000);
+  }
+
+  function triggerChatImage() {
+    document.getElementById('chat-img-input').click();
+  }
+
+  async function handleChatImageSelected(e) {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file || !activeRoom) return;
+    try {
+      const imgData = await compressImageFile(file, 720, 0.72);
+      const caption = document.getElementById('msg-input').value.trim();
+      document.getElementById('msg-input').value = '';
+      await postRoomMessage(caption, imgData, null);
+    } catch (err) {
+      alert('Could not send image.');
+    }
+  }
+
+  function triggerChatFile() {
+    document.getElementById('chat-file-input').click();
+  }
+
+  function handleChatFileSelected(e) {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file || !activeRoom) return;
+    if (file.size > 2 * 1024 * 1024) {
+      alert('Please keep files under 2 MB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = async ev => {
+      const caption = document.getElementById('msg-input').value.trim();
+      document.getElementById('msg-input').value = '';
+      await postRoomMessage(caption, '', {
+        name: file.name,
+        type: file.type || 'application/octet-stream',
+        dataUrl: ev.target.result
+      });
+    };
+    reader.onerror = () => alert('Could not read file.');
+    reader.readAsDataURL(file);
+  }
+
+  async function sendMessage(e) {
+    e.preventDefault();
+    if (!activeRoom) return;
+    const input = document.getElementById('msg-input');
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+
+    if (composeMode && composeMode.type === 'edit') {
+      const target = composeMode.msg;
+      const roomCode = activeRoom.code;
+      clearComposeMode();
+      target.t = text;
+      target.edited = true;
+      rerenderBubble(target);
+      try {
+        await dbPatch(`rooms/${roomCode}/messages/${target.id}`, {
+          t: text,
+          edited: true
+        });
+      } catch (err) {}
+      return;
+    }
+
+    await postRoomMessage(text, '', null);
+  }
+
+  async function postRoomMessage(text, imgData, fileObj) {
+    if (!activeRoom) return;
+    const roomCode = activeRoom.code;
+    const msgId = Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+    const ts = Date.now();
+
+    let replyData = null;
+    if (composeMode && composeMode.type === 'reply') {
+      const orig = composeMode.msg;
+      replyData = {
+        u: orig.u,
+        t: orig.t || (orig.img ? '📷 Photo' : (orig.file ? '📎 ' + orig.file.name : ''))
+      };
+      clearComposeMode();
+    }
+
+    const msgObj = {
+      u: currentUser,
+      t: text || '',
+      img: imgData || '',
+      file: fileObj || null,
+      replyTo: replyData,
+      ts: ts,
+      id: msgId,
+      edited: false,
+      unsent: false
+    };
+
+    renderedMsgIds.add(msgId);
+    roomMessagesMap[msgId] = msgObj;
+    renderMessageBubble(msgObj);
+
+    try {
+      await dbPut(`rooms/${roomCode}/messages/${msgId}`, msgObj);
+    } catch (err) {
+      alert('Failed to send message: ' + err.message);
+    }
+  }
+
+  function appendTextWithLinks(container, text) {
+    const urlRegex = /(https?:\/\/[^\s]+)/g;
+    const parts = text.split(urlRegex);
+    parts.forEach(part => {
+      if (urlRegex.test(part)) {
+        const a = document.createElement('a');
+        a.href = part;
+        a.textContent = part;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.onclick = e => e.stopPropagation();
+        container.appendChild(a);
+      } else {
+        container.appendChild(document.createTextNode(part));
+      }
+    });
+  }
+
+  function buildBubbleInner(msgObj) {
+    const div = document.createElement('div');
+    const isMine = msgObj.u === currentUser;
+    div.className = 'msg ' + (isMine ? 'mine' : 'theirs');
+    div.onclick = () => openMsgActionModal(msgObj);
+
+    const sDiv = document.createElement('div');
+    sDiv.className = 'sender';
+    sDiv.textContent = msgObj.u;
+    div.appendChild(sDiv);
+
+    if (msgObj.unsent) {
+      const uDiv = document.createElement('div');
+      uDiv.className = 'msg-unsent';
+      uDiv.textContent = 'Message unsent';
+      div.appendChild(uDiv);
+      return div;
+    }
+
+    if (msgObj.replyTo) {
+      const qDiv = document.createElement('div');
+      qDiv.className = 'reply-quote';
+      const qAuth = document.createElement('div');
+      qAuth.className = 'reply-quote-author';
+      qAuth.textContent = msgObj.replyTo.u;
+      const qText = document.createElement('div');
+      qText.textContent = msgObj.replyTo.t;
+      qDiv.appendChild(qAuth);
+      qDiv.appendChild(qText);
+      div.appendChild(qDiv);
+    }
+
+    if (msgObj.img) {
+      const img = document.createElement('img');
+      img.className = 'msg-img';
+      img.src = msgObj.img;
+      img.onclick = e => {
+        e.stopPropagation();
+        document.getElementById('lightbox-img').src = msgObj.img;
+        document.getElementById('lightbox-modal').style.display = 'flex';
+      };
+      div.appendChild(img);
+    }
+
+    if (msgObj.file && msgObj.file.dataUrl) {
+      const link = document.createElement('a');
+      link.className = 'file-card';
+      link.href = msgObj.file.dataUrl;
+      link.download = msgObj.file.name || 'file';
+      link.onclick = e => e.stopPropagation();
+      link.innerHTML = '<span style="font-size:20px;">📄</span><div style="overflow:hidden;"><div style="font-weight:600; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div><div style="font-size:11px; color:#64748b;">Tap to download</div></div>';
+      link.querySelector('div > div').textContent = msgObj.file.name || 'Attachment';
+      div.appendChild(link);
+    }
+
+    if (msgObj.t) {
+      const tDiv = document.createElement('div');
+      appendTextWithLinks(tDiv, msgObj.t);
+      div.appendChild(tDiv);
+    }
+
+    if (msgObj.ts || msgObj.edited) {
+      const metaDiv = document.createElement('div');
+      metaDiv.className = 'msg-meta';
+      const label = (msgObj.edited ? '(edited) ' : '') +
+        (msgObj.ts ? new Date(msgObj.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '');
+      metaDiv.textContent = label;
+      div.appendChild(metaDiv);
+    }
+
+    return div;
+  }
+
+  function rerenderBubble(msgObj) {
+    const row = document.querySelector(`.msg-row[data-msg-id="${msgObj.id}"]`);
+    if (!row) return;
+    const oldBubble = row.querySelector('.msg');
+    if (oldBubble) oldBubble.replaceWith(buildBubbleInner(msgObj));
+  }
+
+  function renderMessageBubble(msgObj) {
+    const box = document.getElementById('messages');
+    const isNearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+    const isMine = msgObj.u === currentUser;
+
+    const row = document.createElement('div');
+    row.className = 'msg-row ' + (isMine ? 'mine' : 'theirs');
+    row.setAttribute('data-sender', msgObj.u);
+    row.setAttribute('data-msg-id', msgObj.id);
+
+    const av = makeAvatarElement(msgObj.u, isMine ? myAvatar : userAvatars[msgObj.u]);
+    av.title = isMine ? 'Open your account' : 'Tap to view ' + msgObj.u + "'s account";
+    av.onclick = () => openUserProfileModal(msgObj.u);
+    row.appendChild(av);
+
+    row.appendChild(buildBubbleInner(msgObj));
+    box.appendChild(row);
+    if (isNearBottom || isMine) {
+      box.scrollTop = box.scrollHeight;
+    }
+  }
+
+  // Restore saved session on load
+  (function init() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (saved && saved.user && saved.passHash) {
+        enterApp(saved.user, saved.passPlain || '', saved.passHash, saved.rooms || [], saved.avatar || '', saved.email || '');
+      }
+    } catch (e) {}
+  })();
+</script>
+</body>
+</html>
